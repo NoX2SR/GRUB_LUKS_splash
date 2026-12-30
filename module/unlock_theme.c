@@ -1184,6 +1184,11 @@ read_passphrase (struct screen *s, char *buf, grub_size_t size)
       key = read_key (s);
       if (key == '\n' || key == '\r')
 	{
+	  /* An empty --password makes cryptomount ask for input itself,
+	     with its prompt hidden by our muted terminals.  Keep reading
+	     here instead, without consuming an unlock attempt.  */
+	  if (s->pass_len == 0)
+	    continue;
 	  buf[s->pass_len] = '\0';
 	  return 1;
 	}

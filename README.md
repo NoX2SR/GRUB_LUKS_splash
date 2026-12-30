@@ -47,6 +47,11 @@ sudo ./uninstall.py --grub-location /boot/efi/EFI/cachyos-menu/grubx64.efi --yes
 
 To change the theme, run `install.py` again. See `--help` for the remaining options.
 
+After updating the module source, run `scripts/build-grub.sh`, then reinstall
+with `sudo ./install.py --refresh-module` and select your existing theme. This
+also updates modules embedded inside an already patched GRUB image while
+keeping the original backup.
+
 ## How it works
 
 `unlock_theme` is a GRUB module ([module/unlock_theme.c](module/unlock_theme.c)). It draws the theme, reads the passphrase, hands it to GRUB's own `cryptomount`, and wipes it from memory afterwards. GRUB itself is not modified. The installer handles the two common setups:

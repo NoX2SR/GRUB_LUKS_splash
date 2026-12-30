@@ -483,7 +483,8 @@ def install_embedded(cand, theme, args):
             raise InstallError("no cryptomount line in this image can be patched: " +
                                "; ".join(skipped))
     modules = img.modules + EXTRA_MODULES
-    source = module_source(args, img.target) if changes else None
+    refresh = bool(changes) or args.refresh_module
+    source = module_source(args, img.target) if refresh else None
     if source:
         missing = source.missing(modules)
         if missing:
@@ -504,14 +505,16 @@ def install_embedded(cand, theme, args):
             say(f"  + {new.strip()}")
         for line in skipped:
             say(f"  (left unchanged: {line.strip()})")
+    elif refresh:
+        say("The image is already patched; the embedded module and theme are replaced.")
     else:
         say("The image is already patched; only the theme is replaced.")
-    need_sign = secure_boot_plan(cand, args) if changes else False
+    need_sign = secure_boot_plan(cand, args) if refresh else False
     if not confirm("\nProceed?", args):
         raise InstallError("aborted")
 
-    if changes:
-        if not args.dry_run:
+    if refresh:
+        if changes and not args.dry_run:
             backup(cand.path)
         rebuild(cand, new_config, modules, source, args)
     if args.dry_run:
@@ -528,7 +531,7 @@ def install_embedded(cand, theme, args):
         "theme": theme.name,
         "patched_sha256": grubimage.sha256(cand.path),
     })
-    if changes:
+    if refresh:
         manifest["modules"] = args.modules
     write_manifest(cand, manifest)
 
@@ -684,6 +687,8 @@ def main_install():
                         "), a theme directory, or a theme archive")
     parser.add_argument("--list", action="store_true",
                         help="only list the GRUB images found and exit")
+    parser.add_argument("--refresh-module", action="store_true",
+                        help="also rebuild an already patched embedded image with the current module")
     common_args(parser)
     args = parser.parse_args()
     run(cmd_list if args.list else cmd_install, args)
